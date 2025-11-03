@@ -24,6 +24,7 @@ class Phone(Field):
                 raise ValueError("Phone number must be 10 digits.")
             self.value = value
 
+
 class Birthday(Field):
     def __init__(self, value):
         try:
@@ -41,11 +42,11 @@ class Record:
         self.phones = []
 
     def add_phone(self, phone_number):
-        """Add a new phone number to the contact after validating it."""
+#Add a new phone number to the contact after validating it.
         self.phones.append(Phone(phone_number))
 
     def remove_phone(self, phone_number):
-        """Remove a phone number from the contact if it exists."""
+#Remove a phone number from the contact if it exists.
         for phone in self.phones:
             if phone.value == phone_number:
                 self.phones.remove(phone)
@@ -68,43 +69,48 @@ class Record:
         for phone in self.phones:
             if phone.value == phone_number:
                 return phone
-        return None  # Return None only after checking all phones
-    
+        return None   # Return None only after checking all phones
+
     def add_birthday(self, birthday_date):
-        """Add a birthday date to the contact after validating it."""
+#Add a birthday date to the contact after validating it.
         self.birthday = Birthday(birthday_date)
 
-
     def __str__(self):
-       birthday_str = self.birthday.value.strftime("%d.%m.%Y") if self.birthday else "N/A"
-       return f"Contact name: {self.name.value}, phones: {'; '.join(p.value for p in self.phones)}, birthday: {birthday_str}"
+        birthday_str = self.birthday.value.strftime("%d.%m.%Y") if self.birthday else "N/A"
+        return f"Contact name: {self.name.value}, phones: {'; '.join(p.value for p in self.phones)}, birthday: {birthday_str}"
+
 
 # Represents an address book that stores multiple contact records
 class AddressBook(UserDict):
+# Add a new record to the address book
     def add_record(self, record: Record):
         self.data[record.name.value] = record
 
+# Find a record by contact name
     def find(self, name):
         return self.data.get(name)
 
+# Delete a record by contact name
     def delete(self, name):
         if name in self.data:
             del self.data[name]
 
+# Get upcoming birthdays within the next 7 days
     def get_upcoming_birthdays(self):
         today = datetime.today().date()
         upcoming_birthdays = []
+    # Iterate through all records to find upcoming birthdays
         for record in self.data.values():
             if record.birthday is None:
-                continue  
+                continue
             birthday = record.birthday.value
             birthday_this_year = birthday.replace(year=today.year)
-            
+    # Default congratulation date is the birthday this year
             if birthday_this_year < today:
                 birthday_this_year = birthday_this_year.replace(year=today.year + 1)
-                
+
             days_until_birthday = (birthday_this_year - today).days
-            
+
             if 0 <= days_until_birthday <= 7:
                 congratulation_date = birthday_this_year
 
@@ -113,12 +119,14 @@ class AddressBook(UserDict):
             elif congratulation_date.weekday() == 6:  # Sunday
                 congratulation_date += timedelta(days=1)
 
+    # Add to the list of upcoming birthdays
             upcoming_birthdays.append({
                 "name": record.name.value,
                 "congratulation_date": congratulation_date.strftime("%d.%m.%Y")
             })
-        return upcoming_birthdays  # ← This should be outside the loop
-    
+        return upcoming_birthdays
+
+
 def parse_input(user_input):
     # Split input into words after trimming whitespace
     parts = user_input.strip().split()
@@ -130,6 +138,7 @@ def parse_input(user_input):
     args = parts[1:]
     return cmd, args
 
+# Decorator to handle input errors for command functions
 def input_error(func):
     def inner(*args, **kwargs):
         try:
@@ -144,8 +153,10 @@ def input_error(func):
             return f"Unexpected error: {e}"
     return inner
 
+
 @input_error
 def add_contact(args, book: AddressBook):
+    # Ensure at least name is provided
     name, phone, *_ = args
     record = book.find(name)
     message = "Contact updated."
@@ -153,6 +164,7 @@ def add_contact(args, book: AddressBook):
         record = Record(name)
         book.add_record(record)
         message = "Contact added."
+        # Add phone number if provided
     if phone:
         record.add_phone(phone)
     return message
@@ -160,10 +172,12 @@ def add_contact(args, book: AddressBook):
 
 @input_error
 def change_contact(args, book):
+    # Ensure name, old phone, and new phone are provided
     if len(args) < 3:
         raise ValueError("Need: name, old_phone, new_phone")
     name, old_phone, new_phone = args
     record = book.find(name)
+    # Ensure the contact exists
     if record is None:
         raise KeyError
     record.edit_phone(old_phone, new_phone)
@@ -177,16 +191,19 @@ def show_phone(args, book):
     # Return stored phone number
     return record[name]
 
+
 @input_error
 def add_birthday(args, book):
+    # Ensure name and birthday are provided
     if len(args) < 2:
         raise ValueError("Give me name and birthday (DD.MM.YYYY).")
     name, birthday_str = args
     record = book.find(name)
     if record is None:
         raise KeyError("Contact not found.")
-    record.add_birthday(birthday_str)  
+    record.add_birthday(birthday_str)
     return f"Birthday added for {name}."
+
 
 @input_error
 def show_all(book):
@@ -194,7 +211,8 @@ def show_all(book):
         return "No contacts."
     return "\n".join(str(record) for record in book.data.values())
 
-@input_error   
+
+@input_error
 def show_birthday(args, book):
     if not args:
         raise IndexError
@@ -204,8 +222,10 @@ def show_birthday(args, book):
         return f"No birthday set for {name}."
     return f"{name}'s birthday: {record.birthday.value.strftime('%d.%m.%Y')}"
 
+
 @input_error
 def birthdays(args, book):
+    # Get upcoming birthdays
     upcoming = book.get_upcoming_birthdays()
     if not upcoming:
         return "No birthdays in the upcoming week."
@@ -213,6 +233,7 @@ def birthdays(args, book):
     for item in upcoming:
         result.append(f"{item['name']} → {item['congratulation_date']}")
     return "\n".join(result)
+
 
 def main():
     book = AddressBook()
@@ -251,6 +272,7 @@ def main():
 
         else:
             print("Invalid command.")
+
 
 if __name__ == "__main__":
     main()
