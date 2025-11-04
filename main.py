@@ -188,8 +188,10 @@ def change_contact(args, book):
 def show_phone(args, book):
     name = args[0]
     record = book.find(name)
+    if record is None:
+        return f"Contact '{name}' not found."
     # Return stored phone number
-    return record[name]
+    return "; ".join(phone.value for phone in record.phones)
 
 
 @input_error
